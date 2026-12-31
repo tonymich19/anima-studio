@@ -176,6 +176,25 @@ class Server(WithServer):
             self.assertEqual(self.ask("POST", "/api/requests", b'{"text": "a"}', Origin=o)[0].status, 403, o)
         self.assertEqual(json.loads(self.ask("GET", "/api/state")[1])["requests"], [])
 
+    def test_pictures_are_ordered_and_taken_by_the_page(self):
+        order = {"character": "dummy", "movement": "run", "version": "v001", "views": ["front", "feet"], "times": [0, .2]}
+        for bad in ({"version": "../v1"}, {"views": ["inside"]}, {"times": []}, {"times": ["a"]}, {"character": "../x"}, {"views": 3}):
+            self.assertEqual(self.ask("POST", "/api/photo", json.dumps({**order, **bad}).encode())[0].status, 400, bad)
+        r, d = self.ask("POST", "/api/photo", json.dumps(order).encode())
+        i = json.loads(d)["id"]
+        self.assertEqual(json.loads(self.ask("GET", "/api/state")[1])["photo"]["views"], ["front", "feet"])
+        self.assertEqual(self.ask("POST", f"/api/photo/{i}", b"<html>")[0].status, 400)
+        self.assertEqual(self.ask("POST", f"/api/photo/{i + 1}", b"\xff\xd8\xff")[0].status, 404)
+        self.assertEqual(self.ask("POST", f"/api/photo/{i}", b"\xff\xd8\xffpicture")[0].status, 200)
+        done = json.loads(self.ask("GET", f"/api/photo/{i}")[1])["done"]
+        self.assertEqual(Path(done), (self.dir / "requests/photos/0001.jpg").resolve())
+        self.assertEqual(Path(done).read_bytes(), b"\xff\xd8\xffpicture")
+        self.assertEqual(self.ask("POST", f"/api/photo/{i}", b"\xff\xd8\xffagain")[0].status, 404)
+        self.assertIsNone(json.loads(self.ask("GET", "/api/state")[1])["photo"])
+        i = json.loads(self.ask("POST", "/api/photo", json.dumps(order).encode())[1])["id"]
+        self.ask("POST", f"/api/photo/{i}", b"There is no such movement.", **{"Content-Type": "text/plain"})
+        self.assertEqual(json.loads(self.ask("GET", f"/api/photo/{i}")[1]), {"done": "failed", "error": "There is no such movement."})
+
     def test_the_page_learns_that_the_studio_changed(self):
         a = json.loads(self.ask("GET", "/api/state")[1])
         self.assertEqual(a, json.loads(self.ask("GET", "/api/state")[1]))
