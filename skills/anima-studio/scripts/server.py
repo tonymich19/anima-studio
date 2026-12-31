@@ -20,6 +20,8 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 PROJECT_TYPES = {".glb", ".png", ".json"}            # nothing a browser would run: a project may have come from someone else
 OPEN = ("characters", "movements", "game")          # folders of the project the page may read
 REQUEST_MAX = 16 * 1024
+PHOTO_MAX = 16 << 20
+VIEWS = ("front", "side", "back", "top", "left", "right", "feet")
 
 
 class Refused(Exception):
@@ -92,7 +94,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/studio":
             return self.answer(200, {"studio": 1, "project": identity(home)})
         if path == "/api/state":
-            return self.answer(200, {**projects.state(home), "requests": inbox.all_requests(home), "program": self.program(), "project": identity(home)[:16]})
+            return self.answer(200, {**projects.state(home), "requests": inbox.all_requests(home), "program": self.program(), "photo": next((j for j in list(self.server.photos.values()) if not j["done"]), None), "project": identity(home)[:16]})
+        if m := re.fullmatch(r"/api/photo/(\d{1,9})", path):
+            job = self.server.photos.get(int(m[1]))
+            if not job:
+                raise Refused(404, "not found")
+            return self.answer(200, {k: job.get(k) for k in ("done", "error")})
         parts = urllib.parse.unquote(path).split("/")[1:]
         if parts == [""]:
             parts = ["index.html"]
@@ -118,7 +125,9 @@ class Handler(BaseHTTPRequestHandler):
             self.throw_away(REQUEST_MAX)
             self.answer(200, {"stopped": True})
             return threading.Thread(target=self.server.shutdown).start()
-        if path != "/api/requests":
+        if m := re.fullmatch(r"/api/photo/(\d{1,9})", path):
+            return self.photo(int(m[1]))
+        if path not in ("/api/requests", "/api/photo"):
             self.throw_away(REQUEST_MAX)
             raise Refused(404, "not found")
         n = self.size()
@@ -128,10 +137,46 @@ class Handler(BaseHTTPRequestHandler):
         data = self.rfile.read(n)
         if len(data) != n:
             raise Refused(400, "cut short")
+        if path == "/api/photo":
+            return self.answer(200, {"id": self.ask_photo(data)})
         try:
             self.answer(200, {"id": inbox.add(self.server.project, json.loads(data))})
         except ValueError as e:
             raise Refused(400, str(e)) from None
+
+
+    def ask_photo(self, data):
+        """The open page takes the picture: here it only waits in line."""
+        try:
+            d = json.loads(data)
+            ok = all(isinstance(d[k], str) and projects.ID.fullmatch(d[k]) for k in ("character", "movement")) and projects.VERSION.fullmatch(d["version"]) \
+                and 0 < len(d["views"]) <= 7 and all(v in VIEWS for v in d["views"]) and 0 < len(d["times"]) <= 12 and all(type(t) in (int, float) and 0 <= t < 1e4 for t in d["times"])
+        except (ValueError, KeyError, TypeError, RecursionError):
+            ok = False
+        if not ok:
+            raise Refused(400, "bad picture order")
+        with self.server.turn:
+            i = len(self.server.photos) + 1
+            self.server.photos[i] = {"id": i, **{k: d[k] for k in ("character", "movement", "version", "views", "times")}, "done": None, "error": None}
+        return i
+
+    def photo(self, i):
+        n, job = self.size(), self.server.photos.get(i)
+        if n > PHOTO_MAX or not job or job["done"]:
+            self.throw_away(1 << 22)
+            raise Refused(413 if n > PHOTO_MAX else 404, "not expected")
+        data = self.rfile.read(n)
+        if self.headers.get("Content-Type", "").startswith("text/plain"):
+            job["error"], job["done"] = data.decode("utf-8", "replace")[:300], "failed"
+        elif data[:3] == b"\xff\xd8\xff":
+            folder = self.server.project / "requests" / "photos"
+            folder.mkdir(parents=True, exist_ok=True)
+            k = max((int(f.stem) for f in folder.glob("*.jpg") if f.stem.isdigit()), default=0) + 1
+            (folder / f"{k:04}.jpg").write_bytes(data)
+            job["done"] = str(folder / f"{k:04}.jpg")
+        else:
+            raise Refused(400, "not a picture")
+        self.answer(200, {"ok": True})
 
 
 class Server(ThreadingHTTPServer):
@@ -156,5 +201,5 @@ def open_on(folder, port):
     if port and someone_there(port):                # a program listening on every address does not always block ours
         raise OSError(f"port {port} is in use")
     s = Server(("127.0.0.1", port), Handler)
-    s.project = Path(folder).resolve()
+    s.project, s.photos, s.turn = Path(folder).resolve(), {}, threading.Lock()
     return s

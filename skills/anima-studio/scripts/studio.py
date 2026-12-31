@@ -22,10 +22,10 @@ import server
 PORT = 8420
 
 
-def _ask(port, method, path):
-    c = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+def ask(port, method, path, body=None):
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     try:
-        c.request(method, path, headers={"Origin": f"http://127.0.0.1:{port}"})
+        c.request(method, path, body, headers={"Origin": f"http://127.0.0.1:{port}"})
         return json.loads(c.getresponse().read())
     except (OSError, ValueError, http.client.HTTPException):
         return None
@@ -39,7 +39,7 @@ def running(folder):
         port = json.loads((folder / ".studio.json").read_text("utf-8"))["port"]
     except (OSError, ValueError, LookupError, TypeError):
         return None
-    who = _ask(port, "GET", "/api/studio") if isinstance(port, int) and server.someone_there(port) else None
+    who = ask(port, "GET", "/api/studio") if isinstance(port, int) and server.someone_there(port) else None
     return port if isinstance(who, dict) and who.get("project") == server.identity(folder) else None
 
 
@@ -79,7 +79,7 @@ def start(folder, port):
 def stop(folder):
     """Returns only when it is really over, so that starting again right away is safe."""
     port = running(folder)
-    if not port or not _ask(port, "POST", "/api/stop"):
+    if not port or not ask(port, "POST", "/api/stop"):
         return False
     end = time.monotonic() + 10
     while (folder / ".studio.json").exists():

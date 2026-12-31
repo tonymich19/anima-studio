@@ -13,6 +13,7 @@ export const VIEWS = {
   back: { label: 'Back', turn: 160, rise: 8, far: 3.2, at: .52 }, top: { label: 'Top', turn: 40, rise: 50, far: 3.2, at: .5 },
   left: { label: 'Left hand', turn: 60, rise: 6, far: .55, bones: ['LeftHand', 'LeftMiddleProximal'] },
   right: { label: 'Right hand', turn: -60, rise: 6, far: .55, bones: ['RightHand', 'RightMiddleProximal'] },
+  feet: { label: 'Feet', turn: 65, rise: 5, far: 1.05, at: .1 },
 }
 
 /** Soft light from everywhere, so that metal has something to reflect. */

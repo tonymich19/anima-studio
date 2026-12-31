@@ -1,5 +1,6 @@
 // Buttons, timeline, movements and requests.
 import { markOf, sideOf, subject } from './request.js'
+import { takePhotos } from './photo.js'
 import { Stage, VIEWS } from './stage.js'
 
 const $ = id => document.getElementById(id)
@@ -252,6 +253,7 @@ async function refresh() {
       return
     }
     link.hidden = true
+    takePhotos(next)
     if (old && !stage.person && next.characters.length) await choose(next.characters[0].id)
   } catch {
     link.hidden = false

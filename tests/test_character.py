@@ -134,6 +134,16 @@ class Outside(unittest.TestCase):
                 for s in SIDES:
                     self.assertGreater((palm(self.first, s) * palm(now, s)).sum(1).min(), np.cos(np.radians(3)))
 
+    def test_a_hand_without_fingers_still_shows_the_palm(self):
+        _, _, report, folder = self.made["no fingers, one chest, no toes"]
+        S, _, W = moving(folder / "model.glb", report["bones"], folder / "moves/run-v001.glb")
+        hand = S.names.index(report["bones"]["LeftHand"])
+        for f in (0, 13, 27):
+            now = transfer._thin(S, {i: m[f] for i, m in W.items()}, hand, W[hand][f, :3, 3] - W[S.parent[hand]][f, :3, 3])
+            w = {n: self.first["Left" + n][f, :3, 3] for n in ("Hand", "MiddleProximal", "IndexProximal", "LittleProximal")}
+            palm = unit(np.cross(w["MiddleProximal"] - w["Hand"], w["IndexProximal"] - w["LittleProximal"]))
+            self.assertGreater(abs(now @ palm), np.cos(np.radians(25)))
+
     def foot(self, S, W, names, speed):
         """Lowest point of the skin of the feet, and how much the part on the floor slides, in metres per second."""
         i = {n: k for k, n in enumerate(S.names)}
@@ -228,6 +238,14 @@ class Command(unittest.TestCase):
         other = models.make(self.dir / "originals/other.glb", leg=1.1)
         self.assertFalse(json.loads(self.run_it("add", other).stdout)["standard"])
         self.assertIn("standard skeleton", self.run_it("--movement", "run", "--character", "same", script="transfer.py").stderr)
+
+    def test_a_project_from_someone_else_reads_nothing_outside(self):
+        models.make(self.dir / "originals/a.glb", models.lower)
+        self.run_it("add", "originals/a.glb")
+        f = self.dir / "characters/a/character.json"
+        f.write_text(json.dumps({**json.loads(f.read_text("utf-8")), "model": "../../originals/a.glb"}), "utf-8")
+        self.assertIn("beside", self.run_it("--movement", "run", "--character", "a", script="transfer.py").stderr)
+        self.assertIn("Bad name", self.run_it("--movement", "run", "--character", "../a", script="transfer.py").stderr)
 
     def test_what_cannot_be_used_is_explained(self):
         g, data = glb.load(DUMMY)

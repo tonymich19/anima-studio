@@ -6,9 +6,9 @@ from skeleton import ARM, FINGERS, LEG, NEEDED, SEGMENTS, SIDES
 
 IGNORE = re.compile(r"twist|roll|(^|[^a-z])ik([^a-z]|$)|ctrl|control|pole|helper|target|socket|weapon|prop|dummy|nub|(^|[^a-z])(end|sec|org|mch|tip)([^a-z]|$)", re.I)
 FILLER = {"bip", "j", "def", "c", "bind", "jnt", "joint", "bone", "rig", "skel", "b", "m", "base", "center", "mixamorig", "valvebiped"}
-MIDDLE = {"Hips": {"hips", "pelvis", "hip"}, "Neck": {"neck"}, "Head": {"head"}, "Root": {"root"}}
+MIDDLE = {"Hips": {"hips", "pelvis", "hip"}, "Neck": {"neck"}, "Head": {"head", "skull"}, "Root": {"root"}}
 LIMB = {"Shoulder": {"shoulder", "clavicle", "collar", "collarbone", "clav"}, "UpperArm": {"upperarm", "arm", "uparm", "armupper", "bicep"},
-        "LowerArm": {"lowerarm", "forearm", "armlower", "lowarm", "elbow"}, "Hand": {"hand", "wrist"},
+        "LowerArm": {"lowerarm", "forearm", "armlower", "lowarm", "elbow"}, "Hand": {"hand", "wrist", "palm"},
         "UpperLeg": {"upperleg", "upleg", "thigh", "legupper", "hip"}, "LowerLeg": {"lowerleg", "leg", "calf", "shin", "knee", "leglower", "lowleg"},
         "Foot": {"foot", "ankle"}, "Toes": {"toe", "toes", "ball", "toebase", "football"}}
 DIGIT = {"thumb": "Thumb", "index": "Index", "point": "Index", "pointer": "Index", "middle": "Middle", "mid": "Middle", "ring": "Ring", "little": "Little", "pinky": "Little", "pinkie": "Little"}

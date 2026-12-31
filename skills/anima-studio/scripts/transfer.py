@@ -5,13 +5,13 @@
 Each bone turns as much as the original turned; the path grows or shrinks with the leg; feet always, and hands only near the floor,
 go to the exact point. Writes characters/hero/moves/run-v001.glb, with skeleton and animation only. The model is only read."""
 import argparse
-import json
 import sys
 from pathlib import Path
 
 import numpy as np
 
 import glb
+import project as projects
 from skeleton import ARM, FINGERS, LEG, NEEDED, RATE, SEGMENTS, SIDES, Skeleton, between, matrix, quaternion, skinned, smooth, steady, turn, two_bones, unit
 
 # The bone each one points at. Its resting direction is corrected, because every character rests with the arm at its own angle
@@ -44,6 +44,18 @@ def _twist(m, axis):
 
 def _length(p, side, bones):
     return sum(np.linalg.norm(p(side + a) - p(side + b)) for a, b in zip(bones, bones[1:]))
+
+
+def _thin(T, Z, hand, along):
+    """Direction across which the skin of a hand is clearly thinner; None when it is round or has no skin."""
+    p = np.concatenate([np.zeros((0, 3))] + [x[0] for x in skinned(T.g, T.data, Z, [hand])])
+    if len(p) < 8:
+        return None
+    u = unit(along)
+    p = np.unique(p.round(6), axis=0)
+    p = p - p.mean(0)
+    size, ways = np.linalg.eigh((p - (p @ u)[:, None] * u).T @ (p - (p @ u)[:, None] * u))
+    return ways[:, 1] if size[1] < .6 * size[2] else None          # the first one is the length of the hand, taken away above
 
 
 def _sole(T, Z, who, s):
@@ -86,10 +98,17 @@ def transfer(source, target, names):
     # Where the palm looks also differs between resting poses: down in one, to the body in another
     for s in SIDES:
         hand, fore, ends = s + "Hand", s + "LowerArm", [s + f + "Proximal" for f in ("Middle", "Index", "Little")]
-        if not all(o in who for o in ends):
-            continue
         frame = lambda p: _frame(p(ends[0]) - p(hand), p(ends[1]) - p(ends[2]))
-        fix[hand] = frame(s0) @ frame(t0).T
+        if all(o in who for o in ends):
+            fix[hand] = frame(s0) @ frame(t0).T
+        else:                                            # no fingers: a hand is thinner from the back to the palm
+            thin = _thin(T, Z, who[hand], t0(hand) - t0(fore))
+            if thin is None:
+                continue
+            axis, palm, thin = unit(s0(hand) - s0(fore)), frame(s0)[:, 2], fix[fore] @ thin
+            palm, thin = (unit(v - (v @ axis) * axis) for v in (palm, thin))
+            thin = thin * (np.sign(thin @ palm) or 1)
+            fix[hand] = between(thin, palm) @ fix[fore]
         for f in FINGERS:
             for a, b in zip(SEGMENTS, (*SEGMENTS[1:], None)):
                 a, b = s + f + a, s + f + b if b else None
@@ -220,12 +239,14 @@ def write(target, tracks, name, extras, path):
 def give(project, movement, version, character):
     """One version of a movement for one character. -> the file written"""
     project = Path(project)
+    if not projects.ID.fullmatch(character) or not projects.ID.fullmatch(movement) or not projects.VERSION.fullmatch(version):
+        raise ValueError("Bad name of character, movement or version.")
     folder = project / "characters" / character
-    about = json.loads((folder / "character.json").read_text("utf-8"))
+    about = projects.character(folder)
     if about.get("standard") is True:
         raise ValueError(f"{about['name']} has the standard skeleton: it already plays every movement as it is.")
     source, target = glb.load(project / "movements" / movement / f"{version}.glb"), glb.load(folder / about["model"])
-    tracks, k = transfer(source, target, about["bones"])
+    tracks, k = transfer(source, target, about.get("bones") or {})
     a = source[0]["animations"][0]
     x = dict(a.get("extras", {}))
     # A longer leg covers more ground with the same step: with the old speed the feet would slide

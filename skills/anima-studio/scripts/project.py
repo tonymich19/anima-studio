@@ -49,7 +49,7 @@ def create(folder):
     return new
 
 
-def _character(path):
+def character(path):
     c = json.loads((path / "character.json").read_text("utf-8"))
     if not isinstance(c, dict) or not isinstance(c.get("name"), str) or not isinstance(c.get("model"), str):
         raise ValueError("name or model is missing")
@@ -69,7 +69,7 @@ def state(folder):
         try:
             if not ID.fullmatch(p.name):
                 raise ValueError("folder name")
-            c = _character(p)
+            c = character(p)
         except (OSError, ValueError):
             broken.append(f"characters/{p.name}/character.json")
             continue

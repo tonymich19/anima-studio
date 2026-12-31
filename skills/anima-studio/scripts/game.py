@@ -59,7 +59,7 @@ def build(project, character, moves=None, name=None, replace=False):
         raise ValueError(f"{out.name} already exists. Use another --name, or --replace.")
     try:
         c = next(c for c in projects.state(project)["characters"] if c["id"] == character)
-        about = json.loads((project / "characters" / character / "character.json").read_text("utf-8"))
+        about = projects.character(project / "characters" / character)
     except StopIteration:
         raise ValueError(f"There is no character {character}.") from None
     files = {(m["id"], v["id"]): v["files"].get(character) for m in projects.state(project)["movements"] for v in m["versions"]}
