@@ -254,9 +254,15 @@ def give(project, movement, version, character):
     return write(target, tracks, a["name"], x, folder / "moves" / f"{movement}-{version}.glb")
 
 
-def newest(project):
-    """{movement: newest version}"""
-    return {p.name: max(f.stem for f in p.glob("v[0-9][0-9][0-9].glb")) for p in (Path(project) / "movements").glob("*/") if any(p.glob("v[0-9][0-9][0-9].glb"))}
+def newest(project, poses=False):
+    """{movement: newest version}. A version with only the poses is not a movement: it counts just when asked for."""
+    out = {}
+    for p in sorted((Path(project) / "movements").glob("*/")):
+        for f in sorted(p.glob("v[0-9][0-9][0-9].glb"), reverse=True):
+            if poses or glb.read_json(f)["animations"][0].get("extras", {}).get("poses") is not True:
+                out[p.name] = f.stem
+                break
+    return out
 
 
 def main():
@@ -267,7 +273,7 @@ def main():
     p.add_argument("--character", required=True)
     a = p.parse_args()
     try:
-        print(give(a.project, a.movement, a.version or newest(a.project)[a.movement], a.character))
+        print(give(a.project, a.movement, a.version or newest(a.project, True)[a.movement], a.character))
     except KeyError:
         sys.exit(f"There is no movement {a.movement}.")
     except (OSError, ValueError) as e:

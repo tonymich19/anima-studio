@@ -12,11 +12,13 @@ import numpy as np
 
 import models
 import character
+import game
 import glb
 import move
 import project
 from recipes import HOP, WALK
 from skeleton import Skeleton
+from transfer import newest
 
 SCRIPTS = Path(move.__file__).parent
 
@@ -93,6 +95,15 @@ class Recipe(unittest.TestCase):
         poses, a = places(self.dir / "movements/hop/v001.glb")
         self.assertEqual(len(poses["Hips"]), 8 * 60)
         self.assertLess(np.abs(poses["Hips"][60:119] - poses["Hips"][60]).max(), 1e-6)
+
+    def test_poses_never_take_the_place_of_the_movement(self):
+        move.publish(self.dir, HOP, poses=True)
+        self.assertEqual(newest(self.dir), {"run": "v001"})
+        move.publish(self.dir, HOP)
+        move.publish(self.dir, HOP, poses=True)
+        self.assertEqual(newest(self.dir), {"hop": "v002", "run": "v001"})
+        self.assertEqual(newest(self.dir, True)["hop"], "v003")
+        self.assertEqual(game.build(self.dir, "dummy")["movements"], ["Hop", "Run"])
 
     def test_mistakes_are_explained(self):
         for change, text in (({"keys": []}, "list of keys"), ({"duration": "long"}, "duration"), ({"keys": [{"t": 0, "tail": {}}]}, "tail is not a part"),

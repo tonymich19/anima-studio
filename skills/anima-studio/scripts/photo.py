@@ -43,7 +43,7 @@ def main():
     p.add_argument("--views", nargs="+", choices=server.VIEWS, default=["front", "side"])
     a = p.parse_args()
     try:
-        print(take(a.project, a.character, a.movement, a.version or newest(a.project)[a.movement], a.times, a.views))
+        print(take(a.project, a.character, a.movement, a.version or newest(a.project, True)[a.movement], a.times, a.views))
     except KeyError:
         sys.exit(f"There is no movement {a.movement}.")
     except (OSError, ValueError) as e:

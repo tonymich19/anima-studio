@@ -35,5 +35,6 @@ export async function takePhotos(project) {
   busy = job.id
   let body, type = 'image/jpeg'
   try { body = await sheet(job, project) } catch (e) { body = String(e.message); type = 'text/plain' }
-  try { await fetch(`api/photo/${job.id}`, { method: 'POST', body, headers: { 'Content-Type': type } }) } catch { busy = 0 }
+  try { await fetch(`api/photo/${job.id}`, { method: 'POST', body, headers: { 'Content-Type': type } }) } catch { /* the order stays in line */ }
+  busy = 0               // the numbers start again with the studio
 }

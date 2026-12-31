@@ -446,7 +446,7 @@ def build(recipe, poses=False):
     if poses:
         held = np.repeat(np.arange(len(t)), RATE)
         tracks = {k: v[held] for k, v in tracks.items()}
-        x.update(loop=False, speed=0, events=[{"name": f"{v:g} s", "time": i} for i, v in enumerate(t)], note="Poses only, one second each")
+        x.update(poses=True, loop=False, speed=0, events=[{"name": f"{v:g} s", "time": i} for i, v in enumerate(t)], note="Poses only, one second each")
     return b.S, tracks, x, warnings
 
 
