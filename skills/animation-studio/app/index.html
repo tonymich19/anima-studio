@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation studio</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/build/three.module.js", "three/addons/": "./vendor/examples/jsm/" } }</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="canvas"></canvas>
+  <div id="names" hidden><span></span><span></span></div>
+  <div id="mark" hidden></div>
+  <p id="notice" role="status">Opening…</p>
+  <nav id="views" aria-label="Views"></nav>
+</main>
+<aside>
+  <section>
+    <h2>Character</h2>
+    <div id="who" class="group" role="group" aria-label="Character"></div>
+    <div id="waiting" class="hint" hidden></div>
+  </section>
+  <section>
+    <h2>Movements</h2>
+    <ul id="movements"></ul>
+    <p id="note" class="hint"></p>
+    <label class="field">Compare with <select id="compare"></select></label>
+    <button id="new">New movement</button>
+  </section>
+  <section>
+    <h2>Your request</h2>
+    <p id="about"><span></span> <button id="clear" class="link" hidden>clear</button></p>
+    <textarea id="text" rows="4" maxlength="2000" aria-label="Your request"></textarea>
+    <div class="send"><button id="send" class="strong">Send</button><span id="reply" role="status"></span></div>
+  </section>
+  <section>
+    <h2>Requests</h2>
+    <p id="link" role="status" hidden></p>
+    <p id="none" class="hint">What you send appears here. Your AI reads it and answers with a new version.</p>
+    <ol id="requests"></ol>
+  </section>
+</aside>
+<footer>
+  <button id="play" class="play">Play</button>
+  <div id="speeds" class="group" role="group" aria-label="Speed"></div>
+  <div class="group" role="group" aria-label="Frame by frame">
+    <button id="before" aria-label="Previous frame" title="Previous frame (left arrow)">‹</button>
+    <button id="after" aria-label="Next frame" title="Next frame (right arrow)">›</button>
+  </div>
+  <div class="line">
+    <div id="events"></div>
+    <input id="time" type="range" min="0" step="any" value="0" aria-label="Time">
+  </div>
+  <output id="clock">0.00 s</output>
+</footer>
+<script type="module" src="main.js"></script>
+</body>
+</html>
