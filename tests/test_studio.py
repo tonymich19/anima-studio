@@ -100,6 +100,14 @@ class Project(Temp):
         self.assertEqual([(m["id"], [v["id"] for v in m["versions"]]) for m in s["movements"]], [("run", ["v001"])])
         self.assertEqual(sorted(s["broken"]), ["characters/bad/character.json", "characters/worse/character.json", "movements/jump/v001.glb", "movements/run/v002.glb"])
 
+    def test_the_model_must_be_beside_its_character(self):
+        project.create(self.dir)
+        shutil.copy(SKILL / "starter/dummy.glb", self.dir / "originals/x.glb")
+        for i, m in enumerate(("../../originals/x.glb", "..\\..\\originals\\x.glb", str(self.dir / "originals/x.glb"), "//127.0.0.1/share/x.glb", "model.glb:x", "..", "model.txt")):
+            self.character(f"c{i}", model=m)
+        self.character("fine")
+        self.assertEqual([c["id"] for c in project.state(self.dir)["characters"]], ["dummy", "fine"])
+
 
 class WithServer(Temp):
     def setUp(self):
@@ -141,6 +149,13 @@ class Server(WithServer):
         p = self.dir / "characters" / "dummy" / "modelo ção.glb"
         p.write_bytes(b"abc")
         self.assertEqual(self.ask("GET", "/project/characters/dummy/modelo%20%C3%A7%C3%A3o.glb")[1], b"abc")
+
+    def test_project_files_never_run_as_a_page(self):
+        for n in ("page.html", "code.js", "look.css", "fake.svg"):
+            (self.dir / "characters/dummy" / n).write_text("<script>1</script>")
+            self.assertEqual(self.ask("GET", f"/project/characters/dummy/{n}")[0].status, 404, n)
+        r, _ = self.ask("GET", "/project/characters/dummy/model.glb")
+        self.assertIn("sandbox", r.getheader("Content-Security-Policy"))
 
     def test_never_leaves_the_folders(self):
         (self.dir.parent / "secret.json").write_text("secret")
@@ -222,6 +237,7 @@ class Start(Temp):
         p, _ = self.start("--port", self.free())
         r = subprocess.run([sys.executable, "-B", str(SKILL / "scripts/studio.py"), "stop", "--project", str(self.dir)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse((self.dir / ".studio.json").exists())      # over, not just asked to stop
         self.assertEqual(p.wait(10), 0)
         r = subprocess.run([sys.executable, "-B", str(SKILL / "scripts/studio.py"), "stop", "--project", str(self.dir)], capture_output=True, text=True)
         self.assertIn("not running", r.stdout)

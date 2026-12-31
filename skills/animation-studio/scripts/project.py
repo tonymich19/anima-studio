@@ -9,6 +9,7 @@
 import json
 import re
 import shutil
+import urllib.parse
 from pathlib import Path
 
 import glb
@@ -52,6 +53,9 @@ def _character(path):
     c = json.loads((path / "character.json").read_text("utf-8"))
     if not isinstance(c, dict) or not isinstance(c.get("name"), str) or not isinstance(c.get("model"), str):
         raise ValueError("name or model is missing")
+    # A plain name, checked before touching the disk: a project may have come from someone else
+    if not re.fullmatch(r"[^\\/:*?\"<>|\x00-\x1f]+\.glb", c["model"], re.I) or path.resolve() not in (path / c["model"]).resolve().parents:
+        raise ValueError("the model must be a GLB beside character.json")
     glb.read_json(path / c["model"])
     return c
 
@@ -70,7 +74,7 @@ def state(folder):
             broken.append(f"characters/{p.name}/character.json")
             continue
         model = p / c["model"]
-        characters.append({"id": p.name, "name": c["name"], "model": f"characters/{p.name}/{c['model']}?{model.stat().st_mtime_ns}", "bones": c.get("bones") or {}})
+        characters.append({"id": p.name, "name": c["name"], "model": f"characters/{p.name}/{urllib.parse.quote(c['model'])}?{model.stat().st_mtime_ns}", "bones": c.get("bones") or {}})
         if c.get("standard") is True:
             standard.append(p.name)
         if isinstance(c.get("original"), str):

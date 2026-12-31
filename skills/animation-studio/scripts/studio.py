@@ -11,6 +11,7 @@ import http.client
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -72,6 +73,19 @@ def start(folder, port):
         note.unlink(missing_ok=True)
 
 
+def stop(folder):
+    """Returns only when it is really over, so that starting again right away is safe."""
+    port = running(folder)
+    if not port or not _ask(port, "POST", "/api/stop"):
+        return False
+    end = time.monotonic() + 10
+    while (folder / ".studio.json").exists():
+        if time.monotonic() > end:
+            raise ValueError("The studio is taking too long to stop.")
+        time.sleep(.05)
+    return True
+
+
 def check():
     try:
         import numpy
@@ -98,8 +112,7 @@ def main():
         elif a.do == "start":
             start(a.project, a.port)
         else:
-            port = running(Path(a.project).resolve())
-            print("stopped" if port and _ask(port, "POST", "/api/stop") else "not running")
+            print("stopped" if stop(Path(a.project).resolve()) else "not running")
     except (ValueError, OSError) as e:
         sys.exit(str(e))
 

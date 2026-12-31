@@ -17,6 +17,7 @@ APP = Path(__file__).resolve().parents[1] / "app"
 # Said here because Windows may call .js plain text, and then the page does not load
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".glb": "model/gltf-binary", ".png": "image/png", ".json": "application/json; charset=utf-8"}
+PROJECT_TYPES = {".glb", ".png", ".json"}            # nothing a browser would run: a project may have come from someone else
 OPEN = ("characters", "movements", "game")          # folders of the project the page may read
 REQUEST_MAX = 16 * 1024
 
@@ -38,7 +39,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def answer(self, code, body, kind=TYPES[".json"]):
+    def answer(self, code, body, kind=TYPES[".json"], **more):
         if not isinstance(body, bytes):
             body = json.dumps(body, ensure_ascii=False).encode("utf-8", "replace")
         self.send_response(code)
@@ -46,6 +47,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        for k, v in more.items():
+            self.send_header(k.replace("_", "-"), v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -93,17 +96,18 @@ class Handler(BaseHTTPRequestHandler):
         parts = urllib.parse.unquote(path).split("/")[1:]
         if parts == [""]:
             parts = ["index.html"]
-        base = APP
+        base, kinds, more = APP, TYPES, {}
         if parts[0] == "project":
             if len(parts) < 3 or parts[1] not in OPEN:
                 raise Refused(404, "not found")
-            base, parts = home / parts[1], parts[2:]
+            base, parts, kinds = home / parts[1], parts[2:], PROJECT_TYPES
+            more = {"Content_Security_Policy": "sandbox; default-src 'none'"}
         if any(p in ("", ".", "..") or re.search(r'[\\:\x00-\x1f]', p) for p in parts):
             raise Refused(404, "not found")
         file = base.joinpath(*parts)
-        if file.suffix.lower() not in TYPES or not file.is_file() or base.resolve() not in file.resolve().parents:
+        if file.suffix.lower() not in kinds or not file.is_file() or base.resolve() not in file.resolve().parents:
             raise Refused(404, "not found")
-        self.answer(200, file.read_bytes(), TYPES[file.suffix.lower()])
+        self.answer(200, file.read_bytes(), TYPES[file.suffix.lower()], **more)
 
     def program(self):
         """Changes when the screen changes, so that an open page knows it is old."""
