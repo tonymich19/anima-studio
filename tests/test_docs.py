@@ -47,7 +47,10 @@ class Docs(unittest.TestCase):
 
     def test_the_skill_can_be_found(self):
         text = (SKILL / "SKILL.md").read_text("utf-8")
-        head = re.match(r"---\nname: (.+)\ndescription: (.+)\n---\n", text)
+        head = re.match(r"---\nname: (.+)\ndescription: (.+)\nlicense: GPL-3.0-or-later\n---\n", text)
         self.assertEqual(head[1], SKILL.name)
         self.assertLessEqual(len(head[2]), 1024)
         self.assertLess(len(text.splitlines()), 500)
+
+    def test_the_license_goes_with_the_skill(self):
+        self.assertEqual((ROOT / "LICENSE").read_bytes(), (SKILL / "LICENSE").read_bytes())

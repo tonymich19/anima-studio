@@ -86,6 +86,12 @@ python -m unittest discover -s tests
 node --import ./tests/loader.mjs --test tests/app.test.mjs tests/game.test.mjs
 ```
 
+## License
+
+[GPL-3.0-or-later](LICENSE). You may use, change, share and sell this skill. If you distribute it, changed or not, keep it under the same license and include the source.
+
+**The movements and files you make are not covered by it.** They are yours, for any game, even when they contain the run or the dummy that come with the studio. The exact words are in the [notice](skills/anima-studio/NOTICE.md).
+
 The studio draws with [three.js](https://threejs.org), which is included under its [MIT license](skills/anima-studio/app/vendor/LICENSE).
 
-**The movements and files you make are yours.**
+Copyright (C) 2026 the Anima Studio authors.

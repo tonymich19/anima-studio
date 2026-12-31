@@ -1,6 +1,7 @@
 ---
 name: anima-studio
 description: Use when someone wants to animate a 3D character - make it run, jump, wave or do any other movement, put a movement on their own model (GLB with bones), correct a movement, or get an animated GLB for a game - or asks to open, start or stop Anima Studio or to organise their models for animation.
+license: GPL-3.0-or-later
 ---
 
 # Anima Studio
@@ -160,7 +161,7 @@ To finish: `python SKILL/scripts/studio.py stop --project "FOLDER"`. Nothing is 
 - A model with fewer bones moves less: without finger bones, the fingers stay still.
 - The run is ready-made. Other movements are made here, step by step, and usually need a correction or two.
 - The model's own movements stay in the final file, but the page does not play them.
-- They need the right to use the model, above all if they publish or sell the game.
+- The movements and files they make are theirs, also to sell (`NOTICE.md`). But they need the right to use the model, above all if they publish or sell the game.
 
 ## 9. Feedback and a star
 

@@ -62,4 +62,4 @@ Happy with the result? [Leave a star on GitHub](https://github.com/tonymich19/an
 
 **What does it cost?** The skill is free. The AI's work uses your plan or your API credit.
 
-**Can I use the result in my game?** The movements are yours. The character must be yours too, or you need permission from its owner.
+**Can I use the result in my game?** Yes, also in one you sell. The movements are yours, and so is the run inside your files. The character must be yours too, or you need permission from its owner.
