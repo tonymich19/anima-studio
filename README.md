@@ -18,6 +18,8 @@ This is a skill: instructions and small tools that you add to the AI you already
 
 ![The run that comes with it, seen from the front and from the side](docs/images/run.jpg)
 
+**Need a character first?** [MeshCrafter3D](https://github.com/tonymich19/meshcrafter3d) builds 3D models from your images.
+
 ## What comes with it
 
 - The studio: play, slow down, go frame by frame, look from any side, compare two versions, click and ask.
