@@ -12,9 +12,10 @@ import unittest
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-SKILL = Path(__file__).resolve().parents[1] / "skills" / "animation-studio"
+SKILL = Path(__file__).resolve().parents[1] / "skills" / "anima-studio"
 sys.path.insert(0, str(SKILL / "scripts"))
 import glb
+import inbox
 import project
 import server
 
@@ -201,6 +202,7 @@ class Start(Temp):
         _, d = self.start("--port", port)
         self.assertEqual((d["url"], d["created"], d["already_running"]), (f"http://127.0.0.1:{port}/", True, False))
         self.assertEqual(Path(d["project"]), self.dir.resolve())
+        self.assertEqual(d["requests_already_there"], 0)
         c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         c.request("GET", "/api/state")
         self.assertEqual(json.loads(c.getresponse().read())["name"], self.dir.name)
@@ -224,6 +226,11 @@ class Start(Temp):
         self.assertEqual(p.wait(10), 0)
         p, c = self.start("--port", self.free())            # even when another port is asked
         self.assertEqual((c["url"], c["already_running"]), (a["url"], True))
+
+    def test_says_when_requests_were_already_there(self):
+        project.create(self.dir)
+        inbox.add(self.dir, {"text": "from whoever had this folder before"})
+        self.assertEqual(self.start("--port", self.free())[1]["requests_already_there"], 1)
 
     def test_two_projects_side_by_side(self):
         port = self.free()

@@ -1,4 +1,4 @@
-"""Opens the animation studio.
+"""Opens Anima Studio.
 
     python studio.py check                                    is this computer ready? which port is free?
     python studio.py start --project FOLDER [--port 8420]     creates the project if needed, prints one JSON line, keeps running
@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+import inbox
 import project
 import server
 
@@ -58,12 +59,14 @@ def _say(**d):
 def start(folder, port):
     folder = Path(folder).resolve()
     new = project.create(folder)
+    # If the folder came from someone else, so did these: the person confirms them before anyone acts on them
+    old = sum(r["status"] == "sent" for r in inbox.all_requests(folder))
     if there := running(folder):
-        return _say(url=f"http://127.0.0.1:{there}/", port=there, asked_port=port, project=str(folder), created=new, already_running=True)
+        return _say(url=f"http://127.0.0.1:{there}/", port=there, asked_port=port, project=str(folder), created=new, already_running=True, requests_already_there=old)
     s = _open(folder, port)
     note, port_used = folder / ".studio.json", s.server_address[1]
     note.write_text(json.dumps({"port": port_used}), "utf-8")
-    _say(url=f"http://127.0.0.1:{port_used}/", port=port_used, asked_port=port, project=str(folder), created=new, already_running=False)
+    _say(url=f"http://127.0.0.1:{port_used}/", port=port_used, asked_port=port, project=str(folder), created=new, already_running=False, requests_already_there=old)
     try:
         s.serve_forever()
     except KeyboardInterrupt:
@@ -97,7 +100,7 @@ def check():
 
 
 def main():
-    p = argparse.ArgumentParser(description="Animation studio")
+    p = argparse.ArgumentParser(description="Anima Studio")
     sub = p.add_subparsers(dest="do", required=True)
     sub.add_parser("check")
     for n in ("start", "stop"):

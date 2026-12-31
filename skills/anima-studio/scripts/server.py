@@ -33,7 +33,7 @@ def identity(folder):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version, sys_version = "animation-studio", ""
+    server_version, sys_version = "anima-studio", ""
     timeout = 30
 
     def log_message(self, *a):

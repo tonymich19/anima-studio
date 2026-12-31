@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { bind, describe, localTime, longest } from '../skills/animation-studio/app/clip.js'
-import { partName } from '../skills/animation-studio/app/parts.js'
-import { markOf, sideOf, subject } from '../skills/animation-studio/app/request.js'
+import { bind, describe, localTime, longest } from '../skills/anima-studio/app/clip.js'
+import { partName } from '../skills/anima-studio/app/parts.js'
+import { markOf, sideOf, subject } from '../skills/anima-studio/app/request.js'
 
 const close = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) < d, `${a} is not ${b}`)
-const file = readFileSync(new URL('../skills/animation-studio/starter/run.glb', import.meta.url))
+const file = readFileSync(new URL('../skills/anima-studio/starter/run.glb', import.meta.url))
 const run = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), '')
 
 test('the run says how it is used', () => {

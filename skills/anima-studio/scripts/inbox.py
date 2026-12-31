@@ -13,7 +13,6 @@ import argparse
 import contextlib
 import datetime
 import json
-import math
 import os
 import re
 import sys
@@ -76,7 +75,7 @@ def _lines(project):
     for l in raw.split(b"\n"):
         try:
             d = json.loads(l)
-        except ValueError:                      # a line cut by a power failure
+        except (ValueError, RecursionError):    # a line cut by a power failure
             continue
         # Checked again on reading: the file may have come with a project from someone else
         if not isinstance(d, dict) or type(d.get("id")) is not int or not isinstance(d.get("when"), str) or not re.fullmatch(r"[\d:T-]{19}", d["when"]):
@@ -104,7 +103,7 @@ def _append(project, line):
 
 
 def _numbers(v, n):
-    return isinstance(v, list) and len(v) == n and all(type(x) in (int, float) and math.isfinite(x) for x in v)
+    return isinstance(v, list) and len(v) == n and all(type(x) in (int, float) and abs(x) < 1e9 for x in v)
 
 
 _name = lambda v: isinstance(v, str) and re.fullmatch(r"[a-z0-9-]{1,60}", v)

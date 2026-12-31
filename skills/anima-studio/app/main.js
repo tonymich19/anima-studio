@@ -293,7 +293,7 @@ async function begin() {
   requestAnimationFrame(tick)
   await refresh()
   if (now.project) {
-    document.title = `${now.project.name} · Animation studio`
+    document.title = `${now.project.name} · Anima Studio`
     const q = new URLSearchParams(location.search), has = id => now.project.characters.some(c => c.id === id)
     const id = [q.get('character'), localStorage.getItem(`${now.project.project}/character`)].find(has) ?? now.project.characters[0]?.id
     if (id) await choose(id, q.get('movement') ?? undefined, q.get('version') ?? undefined)
