@@ -2,8 +2,8 @@
 
     python photo.py --project FOLDER --character hero --movement run [--version v001] [--times 0 0.2 0.4] [--views front side left right feet]
 
-Without --times: seven instants, from the first to the last of the movement.
-Prints the path of one picture with every view (rows) at every time (columns).
+Without --times: seven instants, from the first to the last of the movement; of a version with only the poses, every pose.
+Prints the path of one picture with every view (rows) at every time (columns); above twelve times, of more than one.
 Views: front, side, back, top, left (hand), right (hand), feet. Look at the hands and the feet from near before showing anything."""
 import argparse
 import json
@@ -18,8 +18,11 @@ from transfer import newest
 
 
 def spread(project, movement, version, n=7):
-    """n instants from the beginning to the very end of a movement."""
+    """n instants from the beginning to the very end of a movement, or the middle of each pose."""
     g = glb.read_json(Path(project) / "movements" / movement / f"{version}.glb")
+    x = g["animations"][0].get("extras", {})
+    if x.get("poses") is True:
+        return [e["time"] + .5 for e in x["events"]]
     end = max(g["accessors"][s["input"]]["max"][0] for a in g["animations"] for s in a["samplers"])
     return [round(end * i / (n - 1), 4) for i in range(n)]
 
@@ -53,7 +56,9 @@ def main():
     a = p.parse_args()
     try:
         version = a.version or newest(a.project, True)[a.movement]
-        print(take(a.project, a.character, a.movement, version, a.times or spread(a.project, a.movement, version), a.views))
+        times = a.times or spread(a.project, a.movement, version)
+        for i in range(0, len(times), 12):
+            print(take(a.project, a.character, a.movement, version, times[i:i + 12], a.views))
     except KeyError:
         sys.exit(f"There is no movement {a.movement}.")
     except (OSError, ValueError) as e:

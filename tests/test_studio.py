@@ -118,6 +118,15 @@ class Project(Temp):
         self.assertEqual((times[0], len(times)), (0, 7))
         self.assertAlmostEqual(times[-1], 40 / 60, places=3)
 
+    def test_pictures_of_poses_show_every_pose_once(self):
+        import move
+        import photo
+        project.create(self.dir)
+        arm = lambda x: {"upper": [.3, -1, x], "fore": [.2, -1, .3 + x]}
+        recipe = {"name": "Poses", "duration": 3, "keys": [{"t": i / 4, "right_arm": arm(i / 30)} for i in range(13)]}
+        made = move.publish(self.dir, recipe, poses=True)
+        self.assertEqual(photo.spread(self.dir, made["movement"], made["version"]), [i + .5 for i in range(13)])
+
 
 class WithServer(Temp):
     def setUp(self):

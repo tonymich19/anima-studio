@@ -113,7 +113,7 @@ The command prints `warnings`. Correct every one, or be able to say why it does 
 python SKILL/scripts/photo.py --project "FOLDER" --character ID --movement ID --views front side left right feet
 ```
 
-It takes seven instants, from the first to the last, and prints the path of one picture. **Open it.** Choose the instants yourself with `--times 0.3 0.33 0.36`. The page has to be open in a browser, with its tab in front, because it is the page that takes the picture. If you have no browser of your own, ask the person to leave it in front.
+It takes seven instants, from the first to the last (every pose, when the version has only poses), and prints the path of the picture. **Open it.** Choose the instants yourself with `--times 0.3 0.33 0.36`. The page has to be open in a browser, with its tab in front, because it is the page that takes the picture. If you have no browser of your own, ask the person to leave it in front.
 
 - [ ] **on every character that will be delivered**, not only on the dummy: a wide skirt swallows a hand that looked perfect on the dummy
 - [ ] both hands, close, in every pose: visible, outside the body and the clothes, turned naturally, fingers neither rigid nor tangled
