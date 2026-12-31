@@ -1,0 +1,29 @@
+name: Feedback
+description: What you animated with the skill, and what should be better
+title: "Feedback: "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: "This page is public. Do not include private pictures, names or folder paths. Any language is fine."
+  - type: textarea
+    id: text
+    attributes:
+      label: The text your AI wrote, or your own words
+      placeholder: "What you made, AI and model, computer, browser, how many versions, what worked well, what should be better"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How is the movement?
+      options:
+        - Very good
+        - Good, with some errors
+        - Not good
+        - It did not finish
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures or a video (optional)
+      description: Only if you have the right to share them. Say if we may show them as an example.

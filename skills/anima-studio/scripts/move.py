@@ -4,28 +4,7 @@
 
 Writes movements/jump/vNNN.glb (always a new version) with the recipe beside it, and puts it on every character of the project.
 --poses: only the poses of the recipe, one second each, to be looked at before the movement.
-
-    {"name": "Jump", "duration": 1.6, "loop": false, "speed": 0, "mirror": false, "breath": 1,
-     "air": [[0.5, 0.9]], "events": [{"name": "land", "time": 0.9}],
-     "keys": [{"t": 0, "hips": {"move": [0, 0, 0]}, "arms": {"upper": [0.2, -1, 0]}}, {"t": 0.3, "hips": {"move": [0, -0.25, 0]}}]}
-
-Each field has a life of its own: it goes from one key that mentions it to the next one that does, and before the first and after the
-last it holds. What no key mentions stays as in a person standing. Metres, degrees, seconds.
-
-    root   move [left, up, forward], turn         the whole character travels (a game reads it as travel)
-    hips   move [left, up, forward], bend, lean, turn      bend: forward; lean, turn: to the character's left
-    chest  bend, lean, turn                       on top of the hips
-    head   bend, lean, turn, free                 0 looks ahead whatever the body does; free 1: goes with the chest
-    arms   upper, fore, palm                      directions [out, up, forward] seen from the chest; palm: where it faces
-    wrists bend, side                             to the palm; to the thumb
-    fingers curl                                  0 open, 1 fist; one number, or [thumb, index, middle, ring, little]
-    feet   at [out, forward], up, heel, turn, knee    on the floor: standing is [0.12, 0]. The same "at" in two keys, with up 0, is a planted
-                                                  foot: it does not move at all. heel: raised, or toes raised when negative; turn, knee: out
-
-arms, wrists, fingers and feet mean both sides; left_arm, right_foot and so on, one of them, and win over both.
-loop: the end meets the beginning by itself; do not repeat the first key. speed: metres per second the body advances in a loop, with the feet
-still in floor places. mirror: give the first half only; the second is the same with the sides changed. air: from and to, nothing touches the
-floor: gravity makes the height of the hips, and up counts from the body that rises."""
+What a recipe can say, and how to make a good one: references/recipes.md"""
 import argparse
 import json
 import sys
@@ -360,6 +339,9 @@ class Body:
         hand0 = unit(rest[s + "MiddleProximal"] - h)
         palm0 = sign * unit(np.cross(hand0, rest[s + "IndexProximal"] - rest[s + "LittleProximal"]))
         if ("arm", s, "palm") in self.r["channels"]:
+            first = lambda n: self.r["channels"].get(("arm", s, n), [(9e9,)])[0][0]
+            if first("palm") > min(first("upper"), first("fore")) + 1e-6 and not self.r["loop"]:
+                self.warnings.append(f"the {s.lower()} palm is first given at {first('palm'):.2f} s, so it is already turned that way from the beginning. Give palm in the first key of that arm too.")
             p = unit(v("arm", s, "palm", late=.045)) * flip
             clear = np.linalg.norm(np.cross(p, f), axis=1)
             self.warn(.25 - clear, .1, f"the {s.lower()} palm cannot face along its own forearm. Choose another direction for palm.")

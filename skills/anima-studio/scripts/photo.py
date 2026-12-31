@@ -15,7 +15,7 @@ import studio
 from transfer import newest
 
 
-def take(project, character, movement, version, times, views, patience=40):
+def take(project, character, movement, version, times, views, patience=90):
     port = studio.running(Path(project).resolve())
     if not port:
         raise ValueError("The studio is off. Start it first.")
@@ -30,7 +30,7 @@ def take(project, character, movement, version, times, views, patience=40):
         if x.get("done"):
             return x["done"]
         time.sleep(.25)
-    raise ValueError(f"No page took the picture. Open http://127.0.0.1:{port}/ in a browser and leave it open.")
+    raise ValueError(f"No page took the picture. Open http://127.0.0.1:{port}/ in a browser, bring that tab to the front and try again: a hidden tab almost stops.")
 
 
 def main():

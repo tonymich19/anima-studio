@@ -79,6 +79,7 @@ class Recipe(unittest.TestCase):
         self.assertIn("slides on the floor", said(lambda r: r["keys"][7]["feet"].update(at=[.12, .3])))
         self.assertIn("inside the body", said(lambda r: r["keys"][0].update(arms={"upper": [.2, -1, .1], "fore": [-1.6, -.1, .3]})))
         self.assertIn("in the air was not used", said(lambda r: r["keys"][3].update(hips={"move": [0, .3, 0]})))
+        self.assertIn("already turned", said(lambda r: r["keys"][2]["arms"].update(palm=[-1, 0, 0])))
         self.assertIn("jerks", said(lambda r: r["keys"].append({"t": .28, "hips": {"bend": -60}})))
 
     def test_every_run_is_a_new_version_on_every_character(self):
