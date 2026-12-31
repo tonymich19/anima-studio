@@ -111,6 +111,14 @@ class Project(Temp):
         self.assertEqual([c["id"] for c in project.state(self.dir)["characters"]], ["dummy", "fine"])
 
 
+    def test_pictures_without_times_cover_the_whole_movement(self):
+        import photo
+        project.create(self.dir)
+        times = photo.spread(self.dir, "run", "v001")
+        self.assertEqual((times[0], len(times)), (0, 7))
+        self.assertAlmostEqual(times[-1], 40 / 60, places=3)
+
+
 class WithServer(Temp):
     def setUp(self):
         super().setUp()

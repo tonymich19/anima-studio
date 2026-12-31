@@ -12,6 +12,8 @@ A **GLB** or **VRM** file of a character on two legs, with bones and skin. Any s
 | An animal, a vehicle, four legs | Not for this studio |
 | A compressed GLB | The tool says so. Export again without compression |
 
+**Whenever something is missing, write the message that gets it**, ready to paste, for whoever or whatever will make it: the person who made the model, another AI, or a step by step for the program they use. "The file has no bones" alone leaves them stuck.
+
 ## Prepare it
 
 Copy the file to `originals/`, with a name they will recognise. Several models? One folder for each inside `originals/`. The page shows which ones are still waiting.

@@ -2,6 +2,7 @@
 
     python photo.py --project FOLDER --character hero --movement run [--version v001] [--times 0 0.2 0.4] [--views front side left right feet]
 
+Without --times: seven instants, from the first to the last of the movement.
 Prints the path of one picture with every view (rows) at every time (columns).
 Views: front, side, back, top, left (hand), right (hand), feet. Look at the hands and the feet from near before showing anything."""
 import argparse
@@ -10,9 +11,17 @@ import sys
 import time
 from pathlib import Path
 
+import glb
 import server
 import studio
 from transfer import newest
+
+
+def spread(project, movement, version, n=7):
+    """n instants from the beginning to the very end of a movement."""
+    g = glb.read_json(Path(project) / "movements" / movement / f"{version}.glb")
+    end = max(g["accessors"][s["input"]]["max"][0] for a in g["animations"] for s in a["samplers"])
+    return [round(end * i / (n - 1), 4) for i in range(n)]
 
 
 def take(project, character, movement, version, times, views, patience=90):
@@ -39,11 +48,12 @@ def main():
     p.add_argument("--character", required=True)
     p.add_argument("--movement", required=True)
     p.add_argument("--version", help="the newest when left out")
-    p.add_argument("--times", type=float, nargs="+", default=[0, .2, .4])
+    p.add_argument("--times", type=float, nargs="+", help="in seconds; the whole movement when left out")
     p.add_argument("--views", nargs="+", choices=server.VIEWS, default=["front", "side"])
     a = p.parse_args()
     try:
-        print(take(a.project, a.character, a.movement, a.version or newest(a.project, True)[a.movement], a.times, a.views))
+        version = a.version or newest(a.project, True)[a.movement]
+        print(take(a.project, a.character, a.movement, version, a.times or spread(a.project, a.movement, version), a.views))
     except KeyError:
         sys.exit(f"There is no movement {a.movement}.")
     except (OSError, ValueError) as e:

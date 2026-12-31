@@ -297,7 +297,7 @@ async function begin() {
   if (now.project) {
     document.title = `${now.project.name} · Anima Studio`
     const q = new URLSearchParams(location.search), has = id => now.project.characters.some(c => c.id === id)
-    const id = [q.get('character'), localStorage.getItem(`${now.project.project}/character`)].find(has) ?? now.project.characters[0]?.id
+    const id = [q.get('character'), localStorage.getItem(`${now.project.project}/character`)].find(has) ?? (now.project.characters.find(c => c.id !== 'dummy') ?? now.project.characters[0])?.id   // the person's own first
     if (id) await choose(id, q.get('movement') ?? undefined, q.get('version') ?? undefined)
     else notice('There is no character yet. Ask your AI to add one.')
     if (stage.sides[0]) play(true)
