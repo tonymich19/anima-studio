@@ -84,6 +84,7 @@ class Project(Temp):
         shutil.copy(self.dir / "movements/run/v001.glb", self.dir / "movements/run/v002.glb")
         shutil.copy(self.dir / "movements/run/v001.glb", p / "moves/run-v002.glb")
         v = project.state(self.dir)["movements"][0]["versions"]
+        v[1]["files"]["hero"] = v[1]["files"]["hero"].split("?")[0]
         self.assertEqual(v, [{"id": "v001", "files": {"dummy": "movements/run/v001.glb"}},
                              {"id": "v002", "files": {"dummy": "movements/run/v002.glb", "hero": "characters/hero/moves/run-v002.glb"}}])
 

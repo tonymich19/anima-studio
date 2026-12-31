@@ -60,7 +60,7 @@ def start(folder, port):
     folder = Path(folder).resolve()
     new = project.create(folder)
     # If the folder came from someone else, so did these: the person confirms them before anyone acts on them
-    old = sum(r["status"] == "sent" for r in inbox.all_requests(folder))
+    old = sum(r["status"] != "done" for r in inbox.all_requests(folder))
     if there := running(folder):
         return _say(url=f"http://127.0.0.1:{there}/", port=there, asked_port=port, project=str(folder), created=new, already_running=True, requests_already_there=old)
     s = _open(folder, port)

@@ -94,7 +94,8 @@ def state(folder):
             for c in characters:
                 own = f"characters/{c['id']}/moves/{p.name}-{f.stem}.glb"
                 if c["id"] not in files and (folder / own).is_file():
-                    files[c["id"]] = own
+                    # This one can be made again, when the bones are corrected: the page must not keep the old one
+                    files[c["id"]] = f"{own}?{(folder / own).stat().st_mtime_ns}"
             versions.append({"id": f.stem, "files": files})
         if versions:
             movements.append({"id": p.name, "label": label, "versions": versions})

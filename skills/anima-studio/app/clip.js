@@ -20,11 +20,19 @@ export function localTime(t, { loop, duration }) {
 
 export const longest = infos => Math.max(0, ...infos.filter(Boolean).map(i => i.duration))
 
-/** Ties every track to the object with that name. Returns a function that poses at a time, or null when nothing fits. */
-export function bind(clip, objects) {
+/** The objects by the name they have in the file: the loader changes names with signs in them. */
+export function byName(root) {
+  const m = new Map()
+  root.traverse(o => { const n = o.userData.name ?? o.name; if (n && !m.has(n)) m.set(n, o) })
+  return m
+}
+
+/** Ties every track to the object with that name. home: the scene the clip came with, which knows the names in the file.
+ *  Returns a function that poses at a time, or null when nothing fits. */
+export function bind(clip, objects, home) {
   const parts = []
   for (const track of clip.tracks) {
-    const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(track.name), o = objects.get(nodeName)
+    const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(track.name), o = objects.get(home?.getObjectByName(nodeName)?.userData.name ?? nodeName)
     if (o?.[propertyName]?.fromArray) parts.push([o[propertyName], track.createInterpolant()])
   }
   return parts.length ? t => { for (const [value, curve] of parts) value.fromArray(curve.evaluate(t)) } : null

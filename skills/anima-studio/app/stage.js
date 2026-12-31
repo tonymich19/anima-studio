@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { bind, describe, localTime, longest } from './clip.js'
+import { bind, byName, describe, localTime, longest } from './clip.js'
 import { partName } from './parts.js'
 
 const LENS = 24, TILE = 1 / 3
@@ -115,11 +115,8 @@ export class Stage {
   /** Who stands on a side. */
   actor(side) {
     if (this.actors[side]) return this.actors[side]
-    const root = clone(this.person.scene), objects = new Map(), meshes = []
-    root.traverse(o => {
-      if (o.name && !objects.has(o.name)) objects.set(o.name, o)
-      if (o.isMesh) meshes.push(o)
-    })
+    const root = clone(this.person.scene), objects = byName(root), meshes = []
+    root.traverse(o => { if (o.isMesh) meshes.push(o) })
     root.visible = false
     this.scene.add(root)
     return this.actors[side] = { root, objects, meshes }
@@ -127,9 +124,7 @@ export class Stage {
 
   /** The object of a standard bone name in this character, whatever its file calls it. */
   bone(name, side = 0) {
-    const own = this.person.bones?.[name] ?? name
-    for (const o of this.actors[side]?.objects.values() ?? []) if ((o.userData.name ?? o.name) === own) return o
-    return null
+    return this.actors[side]?.objects.get(this.person.bones?.[name] ?? name) ?? null
   }
 
   /** Puts a version on a side. If another is asked before this one arrives, the last one counts. */
@@ -138,13 +133,13 @@ export class Stage {
     if (!this.clips.has(file)) {
       this.clips.set(file, new GLTFLoader().loadAsync(`project/${file}`).then(g => {
         if (!g.animations[0]) throw new Error(`${file} has no animation.`)
-        return g.animations[0]
+        return { clip: g.animations[0], home: g.scene }
       }))
       this.clips.get(file).catch(() => this.clips.delete(file))
     }
-    const clip = await this.clips.get(file)
+    const { clip, home } = await this.clips.get(file)
     if (turn !== this.asked[side]) return false
-    const pose = bind(clip, this.actor(side).objects)
+    const pose = bind(clip, this.actor(side).objects, home)
     if (!pose) throw new Error(`This movement does not fit ${this.person.name}: the bones have other names.`)
     if (side === 0 && this.sides[0]?.movement !== movement) this.uncompare()
     this.sides[side] = { movement, version, clip, pose, info: describe(clip) }
@@ -222,7 +217,10 @@ export class Stage {
       this.actors.forEach((a, k) => { if (a) a.root.visible = k === side && !!this.sides[k] })
       const s = this.sides[side], h = this.person?.height ?? 1, p = this.place(side)
       // Running in place: the floor is what moves
-      this.grid.position.z = -((s ? localTime(this.t, s.info) * s.info.speed : 0) % (TILE * this.unit))
+      const way = s?.info.loop ? s.info.speed * s.info.duration : 0, whole = TILE * this.unit
+      const tile = way ? way / Math.max(1, Math.round(way / whole)) : whole       // fits whole times in a loop, so that the floor does not jump
+      this.grid.scale.setScalar(tile / TILE)
+      this.grid.position.z = -((s ? localTime(this.t, s.info) * s.info.speed : 0) % tile)
       this.sun.target.position.copy(p)
       this.sun.position.set(1.4 * h, 2.9 * h, 2 * h).add(p)
       this.lens(w / H)
