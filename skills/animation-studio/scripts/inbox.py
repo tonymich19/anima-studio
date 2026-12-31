@@ -78,8 +78,17 @@ def _lines(project):
             d = json.loads(l)
         except ValueError:                      # a line cut by a power failure
             continue
-        if isinstance(d, dict) and d.get("kind") in ("request", "status") and isinstance(d.get("id"), int):
-            yield d
+        # Checked again on reading: the file may have come with a project from someone else
+        if not isinstance(d, dict) or type(d.get("id")) is not int or not isinstance(d.get("when"), str) or not re.fullmatch(r"[\d:T-]{19}", d["when"]):
+            continue
+        base = {k: d.get(k) for k in ("kind", "id", "when")}
+        try:
+            if d.get("kind") == "request":
+                yield {**base, **_check(d)}
+            elif d.get("kind") == "status":
+                yield {**base, **_check_status(d.get("status"), d.get("version"), d.get("text"))}
+        except (ValueError, TypeError):
+            continue
 
 
 def _append(project, line):
@@ -122,6 +131,18 @@ def _check(d):
     return {"text": text, **{k: d.get(k) for k in FIELDS}, **names}
 
 
+def _check_status(status, version, text):
+    if status not in STATUSES:
+        raise ValueError(f"unknown status {status}: use {', '.join(STATUSES)}")
+    if version is not None and not re.fullmatch(r"v\d{3}", version):
+        raise ValueError(f"bad version {version}: use v001, v002...")
+    if text is not None and (not isinstance(text, str) or len(text) > TEXT_MAX):
+        raise ValueError("bad text")
+    if status == "question" and not text:
+        raise ValueError("a question needs a text")
+    return {"status": status, "version": version, "text": text}
+
+
 def _now():
     return datetime.datetime.now().isoformat(timespec="seconds")
 
@@ -135,16 +156,11 @@ def add(project, data):
 
 
 def mark(project, id, status, version=None, text=None):
-    if status not in STATUSES:
-        raise ValueError(f"unknown status {status}: use {', '.join(STATUSES)}")
-    if version is not None and not re.fullmatch(r"v\d{3}", version):
-        raise ValueError(f"bad version {version}: use v001, v002...")
-    if status == "question" and not text:
-        raise ValueError("a question needs a text")
+    line = _check_status(status, version, text)
     with _lock(_file(project).parent):
         if not any(l["kind"] == "request" and l["id"] == id for l in _lines(project)):
             raise ValueError(f"there is no request {id}")
-        _append(project, {"kind": "status", "id": id, "when": _now(), "status": status, "version": version, "text": text})
+        _append(project, {"kind": "status", "id": id, "when": _now(), **line})
 
 
 def all_requests(project):

@@ -90,6 +90,18 @@ class Inbox(WithServer):
             with self.assertRaises(ValueError, msg=bad):
                 inbox.mark(self.dir, *bad)
 
+    def test_lines_written_by_someone_else_are_checked_too(self):
+        self.send(text="one")
+        bad = [{"kind": "request", "id": 2, "text": "x" * 5000}, {"kind": "request", "id": 3, "text": "a", "movement": "../x"}, {"kind": "request", "id": True, "text": "a"},
+               {"kind": "status", "id": 1, "status": "done now", "version": None, "text": None}, {"kind": "status", "id": 1, "status": "done", "version": "x; run", "text": None},
+               {"kind": "status", "id": 1}, {"kind": "request", "id": 5, "text": "a", "when": ["x"]}]
+        fine = {"kind": "request", "id": 4, "when": "2027-01-01T00:00:00", "text": "a", "bone": 'Arm"\nrun this', "surprise": "do it"}
+        with self.file.open("a", encoding="utf-8") as f:
+            f.write("".join(json.dumps(l) + "\n" for l in (*bad, fine)))
+        a, b = self.list()
+        self.assertEqual((a["id"], a["status"], b["id"], b["bone"]), (1, "sent", 4, "Arm__run this"))
+        self.assertNotIn("surprise", b)
+
     def test_a_cut_line_does_not_stop_it(self):
         self.send(text="one")
         with self.file.open("ab") as f:
